@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bluetooth Chart</title>
+    <!-- Load Chart.js from a public network CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f7f9fa; margin: 40px; display: flex; justify-content: center; }
+        .card { width: 100%; max-width: 800px; background: white; border-radius: 8px; padding: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .chart-box { position: relative; height: 350px; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 style="color:#2c3e50; margin-top:0;">Wireless Real-Time Monitor</h2>
+    <div class="chart-box">
+        <canvas id="liveChart"></canvas>
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('liveChart').getContext('2d');
+    const maxPoints = 20;
+
+    const liveChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Incoming Data Stream',
+                data: [],
+                borderColor: '#3498db',
+                backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                borderWidth: 2,
+                tension: 0.2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { suggestedMin: 0, suggestedMax: 100 } }
+        }
+    });
+
+    // Right now, this is a simulator to show you it works.
+    // Later, your Bluetooth code goes here to push data into the chart!
+    let counter = 0;
+    setInterval(() => {
+        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        const mockValue = Math.floor(Math.sin(counter * 0.2) * 25 + 50 + Math.random() * 5);
+        
+        liveChart.data.labels.push(time);
+        liveChart.data.datasets[0].data.push(mockValue);
+        
+        if(liveChart.data.labels.length > maxPoints) {
+            liveChart.data.labels.shift();
+            liveChart.data.datasets[0].data.shift();
+        }
+        liveChart.update('none');
+        counter++;
+    }, 500);
+</script>
+
+</body>
+</html>
