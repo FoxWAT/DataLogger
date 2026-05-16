@@ -3,65 +3,210 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Bluetooth Chart</title>
-    <!-- Load Chart.js from a public network CDN -->
+    <title>Live Spreadsheet Dashboard</title>
+    <!-- Load Chart.js for the visual graph -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; background: #f7f9fa; margin: 40px; display: flex; justify-content: center; }
-        .card { width: 100%; max-width: 800px; background: white; border-radius: 8px; padding: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-        .chart-box { position: relative; height: 350px; width: 100%; }
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background: #f4f6f9; 
+            margin: 0; 
+            padding: 30px; 
+            color: #333; 
+        }
+        .container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05); 
+        }
+        h2 { 
+            margin-top: 0; 
+            color: #2c3e50; 
+            font-size: 24px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .layout-grid { 
+            display: flex; 
+            gap: 40px; 
+            margin-top: 25px; 
+            flex-wrap: wrap; 
+        }
+        .box { 
+            flex: 1; 
+            min-width: 320px; 
+        }
+        h3 {
+            color: #4a5568;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+        
+        /* Beautiful & Clean Table Styling */
+        .table-container {
+            max-height: 380px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            background: #fff; 
+        }
+        th, td { 
+            padding: 12px 15px; 
+            border-bottom: 1px solid #edf2f7; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #f7fafc; 
+            color: #4a5568; 
+            font-weight: 600; 
+            position: sticky;
+            top: 0;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tr:nth-child(even) { 
+            background-color: #fcfdfd; 
+        }
+        
+        /* Graph Container styling */
+        .chart-wrapper {
+            position: relative; 
+            height: 380px; 
+            width: 100%; 
+            background: #fafbfe;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            box-sizing: border-box;
+        }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <h2 style="color:#2c3e50; margin-top:0;">Wireless Real-Time Monitor</h2>
-    <div class="chart-box">
-        <canvas id="liveChart"></canvas>
+<div class="container">
+    <h2>Automated Data Dashboard</h2>
+    <p style="color: #718096; margin-top: -5px;">Your web application is connected and updating automatically from Google Sheets.</p>
+    
+    <div class="layout-grid">
+        <!-- LEFT SIDE: The Live Automated Table -->
+        <div class="box">
+            <h3>Live Spreadsheet Table View</h3>
+            <div class="table-container">
+                <table id="dataTable">
+                    <thead>
+                        <tr id="tableHeader"></tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Spreadsheet lines will append here dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDE: The Live Automated Chart -->
+        <div class="box">
+            <h3>Live Statistical Plot</h3>
+            <div class="chart-wrapper">
+                <canvas id="spreadsheetChart"></canvas>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
-    const ctx = document.getElementById('liveChart').getContext('2d');
-    const maxPoints = 20;
+    // Your verified functional Google Sheets link
+    const spreadsheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSzyVfLoGKyaxoOhIwVW_6Tj4lj5c8yZdVphEpj_5pgfzS6d2NydCDB8nxtZ6TKwPK0gr9PIwOzuNGb/pub?gid=0&single=true&output=csv';
 
-    const liveChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: [],
-            datasets: [{
-                label: 'Incoming Data Stream',
-                data: [],
-                borderColor: '#3498db',
-                backgroundColor: 'rgba(52, 152, 219, 0.1)',
-                borderWidth: 2,
-                tension: 0.2
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { y: { suggestedMin: 0, suggestedMax: 100 } }
-        }
-    });
+    let myChart;
 
-    // Right now, this is a simulator to show you it works.
-    // Later, your Bluetooth code goes here to push data into the chart!
-    let counter = 0;
-    setInterval(() => {
-        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
-        const mockValue = Math.floor(Math.sin(counter * 0.2) * 25 + 50 + Math.random() * 5);
-        
-        liveChart.data.labels.push(time);
-        liveChart.data.datasets[0].data.push(mockValue);
-        
-        if(liveChart.data.labels.length > maxPoints) {
-            liveChart.data.labels.shift();
-            liveChart.data.datasets[0].data.shift();
+    async function fetchSpreadsheetData() {
+        try {
+            const response = await fetch(spreadsheetUrl);
+            const rawText = await response.text();
+            
+            // Convert CSV text string cleanly into an array format
+            const rows = rawText.split('\n').map(row => row.split(','));
+            
+            const headers = rows[0];
+            // Filter out empty rows safely
+            const dataRows = rows.slice(1).filter(row => row.length >= 2 && row[0].trim() !== "");
+
+            // 1. REBUILD DECORATED HTML DATA TABLE
+            const headerRow = document.getElementById('tableHeader');
+            const tableBody = document.getElementById('tableBody');
+            headerRow.innerHTML = '';
+            tableBody.innerHTML = '';
+
+            // Generate Columns titles dynamically
+            headers.forEach(header => {
+                headerRow.innerHTML += `<th>${header.trim()}</th>`;
+            });
+
+            // Populate rows tracking
+            const labelsArray = [];
+            const valuesArray = [];
+
+            dataRows.forEach(row => {
+                let rowHtml = '<tr>';
+                row.forEach(cell => {
+                    rowHtml += `<td>${cell.trim()}</td>`;
+                });
+                rowHtml += '</tr>';
+                tableBody.innerHTML += rowHtml;
+
+                // Prepare metrics for the chart axes arrays
+                labelsArray.push(row[0].trim()); 
+                valuesArray.push(parseFloat(row[1].trim()) || 0); 
+            });
+
+            // 2. REBUILD GRAPH ENGINE VISUALIZATION
+            if (myChart) { myChart.destroy(); } // Clear old chart memory frame
+            
+            const ctx = document.getElementById('spreadsheetChart').getContext('2d');
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labelsArray,
+                    datasets: [{
+                        label: headers[1] ? headers[1].trim() : 'Metrics Data',
+                        data: valuesArray,
+                        borderColor: '#3182ce',
+                        backgroundColor: 'rgba(49, 130, 206, 0.06)',
+                        borderWidth: 2.5,
+                        tension: 0.15,
+                        pointBackgroundColor: '#3182ce',
+                        pointRadius: 3
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { grid: { color: '#edf2f7' } }
+                    }
+                }
+            });
+
+        } catch (error) {
+            console.error("Dashboard engine link error:", error);
         }
-        liveChart.update('none');
-        counter++;
-    }, 500);
+    }
+
+    // Call parsing function instantly upon page execution
+    fetchSpreadsheetData();
+    
+    // Check your sheet for changes automatically every 5 seconds!
+    setInterval(fetchSpreadsheetData, 5000);
 </script>
 
 </body>
