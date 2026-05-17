@@ -29,6 +29,36 @@
             border-bottom: 2px solid #e2e8f0;
             padding-bottom: 10px;
         }
+
+        /* --- NAVIGATION TABS SYSTEM STYLING --- */
+        .tabs-menu {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            background: #edf2f7;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            color: #4a5568;
+            transition: 0.2s;
+        }
+        .tab-btn.active {
+            background: #3182ce; /* 👈 Active tab background color */
+            color: white;
+        }
+        .page-content {
+            display: none; /* Hide pages by default */
+        }
+        .page-content.active {
+            display: block; /* Only show active page */
+        }
+        /* -------------------------------------- */
+
         .layout-grid { 
             display: flex; 
             gap: 40px; 
@@ -45,7 +75,6 @@
             margin-bottom: 15px;
         }
         
-        /* Beautiful & Clean Table Styling */
         .table-container {
             max-height: 380px;
             overflow-y: auto;
@@ -77,7 +106,6 @@
             background-color: #fcfdfd; 
         }
         
-        /* Graph Container styling */
         .chart-wrapper {
             position: relative; 
             height: 380px; 
@@ -96,62 +124,85 @@
     <h2>Automated Data Dashboard</h2>
     <p style="color: #718096; margin-top: -5px;">Your web application is connected and updating automatically from Google Sheets.</p>
     
-    <div class="layout-grid">
-        <!-- LEFT SIDE: The Live Automated Table -->
-        <div class="box">
-            <h3>Live Spreadsheet Table View</h3>
-            <div class="table-container">
-                <table id="dataTable">
-                    <thead>
-                        <tr id="tableHeader"></tr>
-                    </thead>
-                    <tbody id="tableBody">
-                        <!-- Spreadsheet lines will append here dynamically -->
-                    </tbody>
-                </table>
+    <!-- 1. The Tab Buttons Switcher -->
+    <div class="tabs-menu">
+        <button class="tab-btn active" onclick="switchPage('page1', this)">Main Dashboard</button>
+        <button class="tab-btn" onclick="switchPage('page2', this)">System Diagnostics</button>
+    </div>
+    
+    <!-- PAGE 1: MAIN DASHBOARD HOLDER -->
+    <div id="page1" class="page-content active">
+        <div class="layout-grid">
+            <!-- LEFT SIDE: Table -->
+            <div class="box">
+                <h3>Live Spreadsheet Table View</h3>
+                <div class="table-container">
+                    <table id="dataTable">
+                        <thead>
+                            <tr id="tableHeader"></tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
             </div>
-        </div>
 
-        <!-- RIGHT SIDE: The Live Automated Chart -->
-        <div class="box">
-            <h3>Live Statistical Plot</h3>
-            <div class="chart-wrapper">
-                <canvas id="spreadsheetChart"></canvas>
+            <!-- RIGHT SIDE: Chart -->
+            <div class="box">
+                <h3>Live Statistical Plot</h3>
+                <div class="chart-wrapper">
+                    <canvas id="spreadsheetChart"></canvas>
+                </div>
             </div>
         </div>
     </div>
+
+    <!-- PAGE 2: ADD EXTRA CONTENT OR ADDITIONAL FORMS HERE -->
+    <div id="page2" class="page-content">
+        <h3>System Diagnostics & Configuration</h3>
+        <p style="color: #4a5568;">You can put parameters, extra hardware status information, or details here.</p>
+        <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <strong>Data Refresh Rate:</strong> Every 5000ms <br>
+            <strong>Storage Target:</strong> Google Cloud Platform CSV Pipeline Engine
+        </div>
+    </div>
+
 </div>
 
 <script>
-    // Your verified functional Google Sheets link
-    const spreadsheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSzyVfLoGKyaxoOhIwVW_6Tj4lj5c8yZdVphEpj_5pgfzS6d2NydCDB8nxtZ6TKwPK0gr9PIwOzuNGb/pub?gid=0&single=true&output=csv';
+    // --- TABS CONTROLLER LOGIC ---
+    function switchPage(pageId, buttonElement) {
+        // Hide all page contents
+        document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+        // Deactivate all tab buttons colors
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        
+        // Show selected page & set clicked button active color
+        document.getElementById(pageId).classList.add('active');
+        buttonElement.classList.add('active');
+    }
+    // -----------------------------
 
+    const spreadsheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSzyVfLoGKyaxoOhIwVW_6Tj4lj5c8yZdVphEpj_5pgfzS6d2NydCDB8nxtZ6TKwPK0gr9PIwOzuNGb/pub?gid=0&single=true&output=csv';
     let myChart;
 
     async function fetchSpreadsheetData() {
         try {
             const response = await fetch(spreadsheetUrl);
             const rawText = await response.text();
-            
-            // Convert CSV text string cleanly into an array format
             const rows = rawText.split('\n').map(row => row.split(','));
             
             const headers = rows[0];
-            // Filter out empty rows safely
             const dataRows = rows.slice(1).filter(row => row.length >= 2 && row[0].trim() !== "");
 
-            // 1. REBUILD DECORATED HTML DATA TABLE
             const headerRow = document.getElementById('tableHeader');
             const tableBody = document.getElementById('tableBody');
             headerRow.innerHTML = '';
             tableBody.innerHTML = '';
 
-            // Generate Columns titles dynamically
             headers.forEach(header => {
                 headerRow.innerHTML += `<th>${header.trim()}</th>`;
             });
 
-            // Populate rows tracking
             const labelsArray = [];
             const valuesArray = [];
 
@@ -163,13 +214,11 @@
                 rowHtml += '</tr>';
                 tableBody.innerHTML += rowHtml;
 
-                // Prepare metrics for the chart axes arrays
                 labelsArray.push(row[0].trim()); 
                 valuesArray.push(parseFloat(row[1].trim()) || 0); 
             });
 
-            // 2. REBUILD GRAPH ENGINE VISUALIZATION
-            if (myChart) { myChart.destroy(); } // Clear old chart memory frame
+            if (myChart) { myChart.destroy(); }
             
             const ctx = document.getElementById('spreadsheetChart').getContext('2d');
             myChart = new Chart(ctx, {
@@ -202,10 +251,7 @@
         }
     }
 
-    // Call parsing function instantly upon page execution
     fetchSpreadsheetData();
-    
-    // Check your sheet for changes automatically every 5 seconds!
     setInterval(fetchSpreadsheetData, 5000);
 </script>
 
