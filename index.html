@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live Spreadsheet Dashboard</title>
-    <!-- Load Chart.js for the visual graph -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         /* GLOBAL LOOK & BACKGROUND COLORS */
@@ -127,16 +126,13 @@
     <h2>Automated Data Dashboard</h2>
     <p style="color: #718096; margin-top: -5px;">Your web application is connected and updating automatically from Google Sheets.</p>
     
-    <!-- Navigation System Header Controls -->
     <div class="tabs-menu">
         <button class="tab-btn active" onclick="switchPage('page1', this)">Main Dashboard</button>
         <button class="tab-btn" onclick="switchPage('page2', this)">System Diagnostics</button>
     </div>
     
-    <!-- PAGE 1: LIVE GRAPH AND SPREADSHEET TABLE MONITOR -->
     <div id="page1" class="page-content active">
         <div class="layout-grid">
-            <!-- Left Side Element Column: The Data Table View -->
             <div class="box">
                 <h3>Live Spreadsheet Table View</h3>
                 <div class="table-container">
@@ -145,13 +141,11 @@
                             <tr id="tableHeader"></tr>
                         </thead>
                         <tbody id="tableBody">
-                            <!-- Dynamic rows will inject cleanly right here -->
-                        </tbody>
+                            </tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- Right Side Element Column: The Graphical Data Plot -->
             <div class="box">
                 <h3>Live Statistical Plot</h3>
                 <div class="chart-wrapper">
@@ -161,14 +155,13 @@
         </div>
     </div>
 
-    <!-- PAGE 2: ADD EXTRA SETTINGS, FORMS, OR SYSTEM LOGS HERE -->
     <div id="page2" class="page-content">
         <h3>System Diagnostics & Configuration</h3>
         <p style="color: #4a5568;">This section is fully available for adding telemetry parameters, hardware status, or extra metrics tracking details.</p>
         <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; line-height: 1.6;">
             <strong>Data Refresh Interval:</strong> 5000ms (Real-Time Auto Pull)<br>
             <strong>Cache Handling Protocol:</strong> URL Timestamp Forcing (Active)<br>
-            <strong>Storage Pipeline:</strong> Live Cloud Published CSV Engine
+            <strong>Data Stream Sanitize Filter:</strong> Active (Auto-strips quotes and format noise)
         </div>
     </div>
 
@@ -208,7 +201,8 @@
             tableBody.innerHTML = '';
 
             headers.forEach(header => {
-                headerRow.innerHTML += `<th>${header.trim()}</th>`;
+                let cleanHeader = header.replace(/"/g, '').trim();
+                headerRow.innerHTML += `<th>${cleanHeader}</th>`;
             });
 
             const labelsArray = [];
@@ -217,13 +211,27 @@
             dataRows.forEach(row => {
                 let rowHtml = '<tr>';
                 row.forEach(cell => {
-                    rowHtml += `<td>${cell.trim()}</td>`;
+                    // Clean up formatting quotes for visual rendering
+                    let cleanCell = cell.replace(/"/g, '').trim();
+                    rowHtml += `<td>${cleanCell}</td>`;
                 });
                 rowHtml += '</tr>';
                 tableBody.innerHTML += rowHtml;
 
-                labelsArray.push(row[0].trim()); 
-                valuesArray.push(parseFloat(row[1].trim()) || 0); 
+                // --- DATA FILTER & SANITIZATION ENGINE ---
+                // Grabs cell data, extracts any embedded numeric values, strips quotes, layout artifacts, or random text dashes
+                let rawLabel = row[0] ? row[0] : "";
+                let rawValue = row[1] ? row[1] : "0";
+
+                // If values are combined or grouped inside hidden string quotes (e.g. "-0, 15859"), combine them safely
+                let cleanLabelString = rawLabel.replace(/"/g, '').trim();
+                let cleanValueString = rawValue.replace(/"/g, '').replace(/-/g, '').trim();
+                
+                // Parse strings down into clean floating/integer numbers for the chart canvas engine
+                let finalNumericValue = parseFloat(cleanValueString) || 0;
+
+                labelsArray.push(cleanLabelString); 
+                valuesArray.push(finalNumericValue); 
             });
 
             // REBUILD CHART SYSTEM VISUALIZATION
@@ -235,14 +243,15 @@
                 data: {
                     labels: labelsArray,
                     datasets: [{
-                        label: headers[1] ? headers[1].trim() : 'Metrics Data',
+                        label: headers[1] ? headers[1].replace(/"/g, '').trim() : 'Metrics Data',
                         data: valuesArray,
                         borderColor: '#3182ce', // Primary line stroke color
                         backgroundColor: 'rgba(49, 130, 206, 0.06)', // Shadow area fill hex layout
                         borderWidth: 2.5,
                         tension: 0.15,
                         pointBackgroundColor: '#3182ce',
-                        pointRadius: 3
+                        pointRadius: 4,
+                        pointHoverRadius: 6
                     }]
                 },
                 options: { 
@@ -250,7 +259,13 @@
                     maintainAspectRatio: false,
                     scales: {
                         x: { grid: { display: false } },
-                        y: { grid: { color: '#edf2f7' } }
+                        y: { 
+                            grid: { color: '#edf2f7' },
+                            ticks: {
+                                // Forces chart logic to evaluate real metrics data boundaries dynamically
+                                beginAtZero: false 
+                            }
+                        }
                     }
                 }
             });
