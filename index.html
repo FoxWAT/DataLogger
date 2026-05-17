@@ -7,9 +7,10 @@
     <!-- Load Chart.js for the visual graph -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        /* GLOBAL LOOK & BACKGROUND COLORS */
         body { 
             font-family: 'Segoe UI', Arial, sans-serif; 
-            background: #f4f6f9; 
+            background: #f4f6f9; /* Outer webpage background color */
             margin: 0; 
             padding: 30px; 
             color: #333; 
@@ -17,7 +18,7 @@
         .container { 
             max-width: 1100px; 
             margin: 0 auto; 
-            background: white; 
+            background: white; /* Main content container background */
             padding: 30px; 
             border-radius: 12px; 
             box-shadow: 0 4px 20px rgba(0,0,0,0.05); 
@@ -30,7 +31,7 @@
             padding-bottom: 10px;
         }
 
-        /* --- NAVIGATION TABS SYSTEM STYLING --- */
+        /* NAVIGATION TABS MENU STYLING */
         .tabs-menu {
             display: flex;
             gap: 10px;
@@ -48,17 +49,17 @@
             transition: 0.2s;
         }
         .tab-btn.active {
-            background: #3182ce; /* 👈 Active tab background color */
+            background: #3182ce; /* Background color of the selected tab */
             color: white;
         }
         .page-content {
-            display: none; /* Hide pages by default */
+            display: none; /* Hide non-active pages by default */
         }
         .page-content.active {
-            display: block; /* Only show active page */
+            display: block; /* Show active page content */
         }
-        /* -------------------------------------- */
 
+        /* LAYOUT AND TABLES GRID */
         .layout-grid { 
             display: flex; 
             gap: 40px; 
@@ -75,6 +76,7 @@
             margin-bottom: 15px;
         }
         
+        /* Clean Scrollable Data Table Layout */
         .table-container {
             max-height: 380px;
             overflow-y: auto;
@@ -106,6 +108,7 @@
             background-color: #fcfdfd; 
         }
         
+        /* Graph View Element Wrapper */
         .chart-wrapper {
             position: relative; 
             height: 380px; 
@@ -124,16 +127,16 @@
     <h2>Automated Data Dashboard</h2>
     <p style="color: #718096; margin-top: -5px;">Your web application is connected and updating automatically from Google Sheets.</p>
     
-    <!-- 1. The Tab Buttons Switcher -->
+    <!-- Navigation System Header Controls -->
     <div class="tabs-menu">
         <button class="tab-btn active" onclick="switchPage('page1', this)">Main Dashboard</button>
         <button class="tab-btn" onclick="switchPage('page2', this)">System Diagnostics</button>
     </div>
     
-    <!-- PAGE 1: MAIN DASHBOARD HOLDER -->
+    <!-- PAGE 1: LIVE GRAPH AND SPREADSHEET TABLE MONITOR -->
     <div id="page1" class="page-content active">
         <div class="layout-grid">
-            <!-- LEFT SIDE: Table -->
+            <!-- Left Side Element Column: The Data Table View -->
             <div class="box">
                 <h3>Live Spreadsheet Table View</h3>
                 <div class="table-container">
@@ -141,12 +144,14 @@
                         <thead>
                             <tr id="tableHeader"></tr>
                         </thead>
-                        <tbody id="tableBody"></tbody>
+                        <tbody id="tableBody">
+                            <!-- Dynamic rows will inject cleanly right here -->
+                        </tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- RIGHT SIDE: Chart -->
+            <!-- Right Side Element Column: The Graphical Data Plot -->
             <div class="box">
                 <h3>Live Statistical Plot</h3>
                 <div class="chart-wrapper">
@@ -156,44 +161,47 @@
         </div>
     </div>
 
-    <!-- PAGE 2: ADD EXTRA CONTENT OR ADDITIONAL FORMS HERE -->
+    <!-- PAGE 2: ADD EXTRA SETTINGS, FORMS, OR SYSTEM LOGS HERE -->
     <div id="page2" class="page-content">
         <h3>System Diagnostics & Configuration</h3>
-        <p style="color: #4a5568;">You can put parameters, extra hardware status information, or details here.</p>
-        <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-            <strong>Data Refresh Rate:</strong> Every 5000ms <br>
-            <strong>Storage Target:</strong> Google Cloud Platform CSV Pipeline Engine
+        <p style="color: #4a5568;">This section is fully available for adding telemetry parameters, hardware status, or extra metrics tracking details.</p>
+        <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; line-height: 1.6;">
+            <strong>Data Refresh Interval:</strong> 5000ms (Real-Time Auto Pull)<br>
+            <strong>Cache Handling Protocol:</strong> URL Timestamp Forcing (Active)<br>
+            <strong>Storage Pipeline:</strong> Live Cloud Published CSV Engine
         </div>
     </div>
 
 </div>
 
 <script>
-    // --- TABS CONTROLLER LOGIC ---
+    // PAGE NAVIGATION LOGIC
     function switchPage(pageId, buttonElement) {
-        // Hide all page contents
         document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
-        // Deactivate all tab buttons colors
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         
-        // Show selected page & set clicked button active color
         document.getElementById(pageId).classList.add('active');
         buttonElement.classList.add('active');
     }
-    // -----------------------------
 
-    const spreadsheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSzyVfLoGKyaxoOhIwVW_6Tj4lj5c8yZdVphEpj_5pgfzS6d2NydCDB8nxtZ6TKwPK0gr9PIwOzuNGb/pub?gid=0&single=true&output=csv';
+    // BASE GOOGLE SHEET PUBLIC WEB URL LINK
+    const baseSpreadsheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSzyVfLoGKyaxoOhIwVW_6Tj4lj5c8yZdVphEpj_5pgfzS6d2NydCDB8nxtZ6TKwPK0gr9PIwOzuNGb/pub?gid=0&single=true&output=csv';
     let myChart;
 
     async function fetchSpreadsheetData() {
         try {
-            const response = await fetch(spreadsheetUrl);
-            const rawText = await response.text();
-            const rows = rawText.split('\n').map(row => row.split(','));
+            // CACHE BUSTER FIX: Adds a dynamic timestamp parameter to bypass browser history lockouts
+            const cacheBusterUrl = `${baseSpreadsheetUrl}&_t=${new Date().getTime()}`;
             
+            const response = await fetch(cacheBusterUrl);
+            const rawText = await response.text();
+            
+            // Clean parsing algorithm split text into structured arrays
+            const rows = rawText.split('\n').map(row => row.split(','));
             const headers = rows[0];
             const dataRows = rows.slice(1).filter(row => row.length >= 2 && row[0].trim() !== "");
 
+            // REBUILD DATA TABLE
             const headerRow = document.getElementById('tableHeader');
             const tableBody = document.getElementById('tableBody');
             headerRow.innerHTML = '';
@@ -218,7 +226,8 @@
                 valuesArray.push(parseFloat(row[1].trim()) || 0); 
             });
 
-            if (myChart) { myChart.destroy(); }
+            // REBUILD CHART SYSTEM VISUALIZATION
+            if (myChart) { myChart.destroy(); } // Release graphic frame execution frame memory
             
             const ctx = document.getElementById('spreadsheetChart').getContext('2d');
             myChart = new Chart(ctx, {
@@ -228,8 +237,8 @@
                     datasets: [{
                         label: headers[1] ? headers[1].trim() : 'Metrics Data',
                         data: valuesArray,
-                        borderColor: '#3182ce',
-                        backgroundColor: 'rgba(49, 130, 206, 0.06)',
+                        borderColor: '#3182ce', // Primary line stroke color
+                        backgroundColor: 'rgba(49, 130, 206, 0.06)', // Shadow area fill hex layout
                         borderWidth: 2.5,
                         tension: 0.15,
                         pointBackgroundColor: '#3182ce',
@@ -247,11 +256,14 @@
             });
 
         } catch (error) {
-            console.error("Dashboard engine link error:", error);
+            console.error("Dashboard cloud data stream routing connection error:", error);
         }
     }
 
+    // Instantly download tracking frames upon program execution
     fetchSpreadsheetData();
+    
+    // Automatically poll the Google server architecture background stream every 5 seconds
     setInterval(fetchSpreadsheetData, 5000);
 </script>
 
