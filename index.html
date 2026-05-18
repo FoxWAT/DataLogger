@@ -1,15 +1,161 @@
-<!-- Load Leaflet CSS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi des Vitesses - Rabat-Salé</title>
 
-<!-- Load Leaflet JavaScript -->
+    <!-- 1. Leaflet CSS for Map Styling -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f6f9;
+            color: #333;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        header {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eaeaea;
+            padding-bottom: 10px;
+        }
+        h1 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 24px;
+        }
+        p {
+            color: #7f8c8d;
+            margin: 5px 0 0 0;
+        }
+        /* 2. Map Container Dimensions */
+        #map { 
+            height: 550px; 
+            width: 100%; 
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .legend {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .color-box {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Cartographie des Vitesses Maximales</h1>
+        <p>Visualisation en temps réel du réseau routier et des limitations de vitesse (Salé / Rabat)</p>
+    </header>
+
+    <!-- The Map Element -->
+    <div id="map"></div>
+
+    <!-- Visual Map Legend -->
+    <div class="legend">
+        <div class="legend-item">
+            <div class="color-box" style="background: #e74c3c;"></div> Autoroute (120 km/h)
+        </div>
+        <div class="legend-item">
+            <div class="color-box" style="background: #e67e22;"></div> Voie Express / Trunk (100 km/h)
+        </div>
+        <div class="legend-item">
+            <div class="color-box" style="background: #2ecc71;"></div> Bretelles de raccordement / Links (60-80 km/h)
+        </div>
+    </div>
+</div>
+
+<!-- 3. Leaflet & PapaParse JavaScript Libraries -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
 
-<style>
-  /* Give your map a specific height and width */
-  #map { 
-    height: 500px; 
-    width: 100%; 
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-  }
-</style>
+<script>
+    // 4. Initialize Map centered on the Rabat-Salé area
+    const map = L.map('map').setView([34.0300, -6.7900], 13);
+
+    // 5. Load and display OpenStreetMap background tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 6. Fetch and parse the ROADS.CSV file located in the same GitHub folder
+    fetch('ROADS.CSV')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("ROADS.CSV missing or inaccessible");
+            }
+            return response.text();
+        })
+        .then(csvText => {
+            // Parse CSV with PapaParse library
+            const parsedData = Papa.parse(csvText, { 
+                header: true, 
+                skipEmptyLines: true 
+            });
+            
+            // Loop through each coordinate pair
+            parsedData.data.forEach(row => {
+                // Ensure columns map exactly to: lat, lon, name, highway, speed
+                // Using generic keys or matching Overpass output aliases
+                let lat = parseFloat(row["@lat"] || row["lat"]);
+                let lon = parseFloat(row["@lon"] || row["lon"]);
+                let speed = row["speed"] || row["speed_limit"] || row["maxspeed"];
+                let name = row["name"] || "Route sans nom";
+                let type = row["highway"] || "";
+
+                if (!isNaN(lat) && !isNaN(lon)) {
+                    // Choose path tracking color based on speed values
+                    let zoneColor = '#34495e'; // Default dark grey
+                    if (speed === '120') zoneColor = '#e74c3c'; // Red
+                    if (speed === '100') zoneColor = '#e67e22'; // Orange
+                    if (speed === '80')  zoneColor = '#3498db'; // Blue
+                    if (speed === '60')  zoneColor = '#2ecc71'; // Green
+
+                    // Render coordinate point marker
+                    L.circleMarker([lat, lon], {
+                        radius: 3,
+                        color: zoneColor,
+                        fillColor: zoneColor,
+                        fillOpacity: 0.7,
+                        stroke: false
+                    }).addTo(map)
+                      .bindPopup(`<b>${name}</b><br>Type: <code>${type}</code><br>Vitesse: <b>${speed} km/h</b>`);
+                }
+            });
+        })
+        .catch(error => {
+            console.error("Error mapping coordinates:", error);
+            // Fallback placeholder marker if file fails to load locally before deployment
+            L.marker([34.03119, -6.75300]).addTo(map)
+             .bindPopup("<b>En attente du fichier ROADS.CSV</b><br>Déployez le fichier sur GitHub Pages pour activer la carte.")
+             .openPopup();
+        });
+</script>
+
+</body>
+</html>
